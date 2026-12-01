@@ -27,6 +27,16 @@ def test_unknown_bullet_is_a_clear_error(ws):
         render_html(ws.profile()["person"], cv, data, "", "t")
 
 
+def test_target_language_uses_translated_bullets(ws):
+    cv = ws.cv()
+    cv["experience"][0]["bullets_en"] = {"checkout": "Rebuilt checkout."}
+    cv["experience"][0]["role_en"] = "Engineer"
+    data = dict(cv["bases"]["fullstack"], language="en", experience={"northwind": ["checkout"]})
+    html = render_html(ws.profile()["person"], cv, data, "", "t")
+    assert "Rebuilt checkout." in html
+    assert "Engineer" in html
+
+
 def test_unknown_base_is_a_clear_error(ws):
     with pytest.raises(ConfigError, match="Available"):
         merge_target(ws.cv(), {"base": "nope"}, "t")

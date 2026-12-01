@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup check lint test fmt doctor clean
+.PHONY: help setup check lint test fmt doctor browser clean
 
 help: ## list targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -28,6 +28,9 @@ fmt: ## auto-format and auto-fix
 
 doctor: ## check your local setup
 	$(BIN)/jobhunt doctor
+
+browser: ## start the visible persistent Playwright MCP on localhost (reuse if already running)
+	npx -y @playwright/mcp@0.0.86 --config me/browser/playwright.json --host 127.0.0.1 --port 8931 --ignore-roots
 
 clean: ## remove caches and build output (keeps me/ and .venv)
 	rm -rf build dist *.egg-info src/*.egg-info .pytest_cache .ruff_cache

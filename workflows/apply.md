@@ -1,41 +1,30 @@
 # Workflow: apply
 
-**Goal:** submit a tailored, truthful application, or hand it to the user with everything prepared.
+Goal: submit truthful, qualified non-LinkedIn applications under `autonomy.md`, or preserve a precise pending action without stopping independent work.
 
-**Input:** one or more posting URLs (pasted by the user or shortlisted by `hunt`).
+1. Use the bounded execution/context rules in `autonomy.md`. Read profile, memory index, relevant facts/answers/lessons and original evidence, reusing unchanged sources already read this session. Check `jobhunt track find <company>` and URL. Inspect the existing pending item, target and PDF manifest before doing new work. Never reapply after proven receipt or revisit an unchanged blocker. Keep one active posting per company unless explicitly overridden.
+2. Validate official opening, full description, geography, work mode, seniority, education, required experience, pay/contract when known and platform restrictions. Reuse the dated snapshot and qualification evidence from Hunt when still current; fetch/save changes, run screen and read the full description if not already read. Recheck official availability before submission. An indexed result is discovery, not proof of availability.
+3. Score six dimensions with evidence; separate confidence and eliminators. Unknowns receive no credit. Apply the standing bands and hard gates in `autonomy.md`, not a generic approval request.
+4. Check `docs/portals.md` and the private platform registry. Inspect the official application route and accessible mandatory fields/options/limits, attachment requirements and consents before deep tailoring. Use permitted public form metadata when available and the coordinator's existing persistent browser when needed; reuse confirmed sessions, never automate LinkedIn. Do not enter candidate data merely to probe viability. Authentication, new mandatory consent, unknown mandatory answers and other hard gates go to step 6 now, with no new PDF. Do not advance a sensitive step or upload a placeholder CV to reveal hidden questions. Mark inaccessible later steps unknown; a genuinely staged form may need the validated tailored package to proceed, without assuming later gates pass.
+5. Once accessible gates pass, tailor individually from canonical CV and confirmed evidence. Choose an angle, map role problems to real achievements, adjust headline/summary/skills/bullets in the posting language, preserve reverse chronology, actual titles/dates/relationships and all relevant roles. Never make consulting clients employers or imply projected savings were realized. First check for a valid existing role-specific target/PDF; follow input-hash/reuse rules in `autonomy.md`. Archive before material changes, build only the selected slug when necessary, verify extractable text, up to two pages and every page's layout. No per-PDF user review for factual covered material. Fill known fields, attach that exact PDF, retrieve answers by meaning and scope, lint actual limits. Log original questions/options/required status/limits and selected answers. Never assume a previous company's consent, personal declaration or motivation applies here. Salary uses the current validated policy, currency and real field period, with no invented conversions or CLT/PJ equivalence. Keep output scoped to changed fields/errors; group safe fills, never bundle them with submission.
+6. When authentication, credentials, CAPTCHA, documents/full address/photo, legal declaration, new mandatory consent, unknown mandatory answer, test or material uncertainty arises: stop only that operation at the last safe state; save existing material references and resume instructions; add/update a unique pending item. No CV is required to log a blocker; record `not prepared` if none exists. During unattended runs do not ask or wait. Continue independent candidates. Technical failures follow the one-diagnosis/one-evidence-based-retry limit in `autonomy.md`; human/security gates allow no such retry. For tests, inspect only permitted preliminary information; never start the assessment.
+7. Internally verify the complete package: exact portal/role, logged-in identity, CV hash/version, all answers and evidence, optional opt-ins off, fit/confidence/eligibility and authorization basis. Fully standing-authorized applications proceed without individual approval. If outside that policy, preserve pending review; do not manufacture a score or approval. Candidate data may transmit via autosave, so only send validated data to the verified intended ATS.
+8. Submit once and verify success screen or real matching receipt. Do not retry an ambiguous submission blindly. Additional ordinary form questions can be inspected, but new unknown or sensitive steps go pending. Log immediately with CLI; `applied` and application date require evidence, not a click, account or partial registration. Record uncertainty and exact stage otherwise. Differentiate agent action from manual user completion.
+9. Complete the short retrospective below once after every receipt, handoff or failure; this is the Learn record, not a second full audit. Persist only new validated learning under `learn.md`. Record actual proof/timezone, authorization, version, reusable confirmed answers versus employer-only declarations, corrections and next action. Update status if tracker changed; checkpoint the batch metrics in `autonomy.md`. Never infer selection advancement from a generic portal list of interview stages.
 
-**Done when:** each posting is `applied` (success screen seen) or `pending` (with the exact blocker and link), and the user got a short report.
+## Minimal application log
 
-## Steps
+Company / role / official URL / tracker ID; score by dimension / confidence / eliminators; authorization origin and gate decision; requirement-to-evidence map; target/PDF/hash; exact answers and scope; actual step / proof / event time and timezone; pending ID and resume link if blocked; lessons and next action.
 
-For each posting, in order:
+## Short retrospective
 
-1. **Duplicate check.** `jobhunt track find <url>` and `jobhunt track find <company>`. If it's already applied, stop and tell the user (include the date). If another role at the same company is active and `one_per_company` is on, ask before continuing.
+- Outcome and proof: preparation, blocked, confirmed receipt or uncertain submission; who performed the action and when.
+- Confirmed learning: new user validations and corrections, with canonical references and permitted reuse scope. If none, say none.
+- Employer-only information and pending interpretations: do not promote either to universal approved answers.
+- Next action: owner, pending ID, safe resume link and material version; preserve history.
 
-2. **Read it.** `jobhunt fetch <url> --save me/postings/<slug>.md` (skip if `hunt` already saved it) or open it. Run `jobhunt screen`. Re-check every hard rule against the full text. If it fails one, log `skipped` with the evidence and move on.
+## Email and LinkedIn
 
-3. **Tailor the CV.**
-   - `jobhunt cv new <company>-<role> --base <closest base> --company ... --role ... --url ...`
-   - In the target file, write a `headline` and 2-3 sentence `summary` aimed at this posting: name the 2-3 things they ask for that the user has actually done, using facts from `cv.toml` only.
-   - Reorder `experience` bullets so the most relevant come first. Add skills only if they're in `cv.toml` or the base.
-   - `jobhunt cv build <slug>`. Must be within the page limit. Open the HTML or PDF and read it once.
+Application email is a message and requires its own approval of recipient, subject, body and attachment. No autonomous email send under ATS authorization; verify Sent after approved sending. LinkedIn applications and all social actions remain manual; prepare queue/materials only through permitted external discovery.
 
-4. **Prepare answers.**
-   - Salary: `jobhunt ask --posted "<range from posting>" --period <period of the form field> [--currency X]`. If it exits 3 (below target), ask the user before applying.
-   - Free-text questions: draft from `cv.toml` facts, run `jobhunt lint - --kind form_answer`, keep it short. If a question needs a story or opinion you don't have, leave it to the user.
-   - Note every inferred answer (start date, years with X, "are you comfortable with Y").
-
-5. **Fill the form.** Check `docs/portals.md` for the portal's quirks first. Upload the generated PDF. Use only `profile.toml` contact data. Follow the hard safety rules in `AGENTS.md`: anything requiring login, an ID, a video, a test or a personal story goes to `pending`.
-
-6. **Submit once.** Click submit a single time. Wait for and confirm the success message (or confirmation email). If the click seems to do nothing, check for validation errors on the page before trying again; never resubmit blindly.
-
-7. **Log.**
-   - Submitted: `jobhunt track add --company ... --role ... --url ... --portal <ats> --ask "<what you typed>" --cv <pdf name> --note "<inferred answers, if any>"`
-   - Handed off: `--stage pending --note "<blocker>: <what's ready, e.g. CV path, drafted answers>"`
-   - Append the posting to the current `me/log/` file.
-
-8. **Report** with the format in `AGENTS.md`, then `jobhunt status`.
-
-## Applying by email
-
-Some postings say "send your CV to jobs@company.com". Draft subject and body (lint them), show the user recipient, subject, body and attachment, and send only after an explicit yes. Then verify it's in Sent and log it with `--portal email`.
+Required consent questions: inspect the actual options before creating a user dependency. A genuine decline-to-answer option can be covered by the existing demographic preference. Declining is not accepting a new notice. Inverted sharing checkboxes must be interpreted by effect, not blindly left empty. An unresolved employer-specific declaration still needs its own factual validation.

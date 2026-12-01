@@ -1,6 +1,15 @@
 # Your private workspace. Never commit it.
 /me/
 
+# Browser artifacts and local authentication state must never be committed.
+/.playwright-mcp/
+/playwright/.cache/
+/browser-profile/
+/.auth/
+/storage-state*.json
+/token.json
+/credentials.json
+
 # Python
 __pycache__/
 *.py[cod]
@@ -24,3 +33,10 @@ htmlcov/
 # Agent local settings
 .claude/settings.local.json
 CLAUDE.local.md
+# Personal files kept in the working tree (never commit)
+/*.png
+/*.jpg
+/*.jpeg
+/*-snap.md
+/vagas_*.txt
+/auditoria_codex*.py

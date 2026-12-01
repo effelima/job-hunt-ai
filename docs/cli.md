@@ -72,6 +72,39 @@ jobhunt track list --stage applied --stage pending
 jobhunt status [--print] [--stale-days 21]
 ```
 
+```
+jobhunt panel [--lang en|pt] [--open]
+```
+
+Writes `me/panel.html`, a single-file control panel: counts, a "Do now" list built from the `pipeline=...; next=...` notes described in [pipeline.md](pipeline.md), then collapsible lists of applications waiting for a reply, other pending entries and closed ones. No server and no JavaScript; the page reloads itself every minute, so rerunning the command refreshes an open tab. Labels follow `person.reply_language` unless `--lang` is given. It also writes `me/panel.md` with the same sections (contact data and tokenized links removed); the "Export .md" button in the panel downloads it.
+
 Stages: `found`, `pending` (waiting on you), `applied`, `interviewing`, `offer`, `rejected`, `skipped`, `withdrawn`.
 
 `add` refuses a URL that's already tracked and, when `one_per_company = true`, a second active role at the same company (`--force` overrides). Notes are appended with dates, so the `notes` column is the history of each application.
+
+
+## discover
+
+```
+jobhunt discover [--source gupy|boards|greenhouse:<token>|lever:<token>|ashby:<token>] [--family <name>]
+                 [--limit 30] [--pause 1] [--min-relevance 0] [--include-tracked] [--save leads.json] [--json]
+```
+
+Searches public, read-only job sources with term families and ranks what it finds by responsibilities, not titles. Never writes to the tracker.
+
+- `gupy` queries the Gupy portal search (`portal.gupy.io/api/job-search/jobs`), one request per term, with `--pause` seconds between requests.
+- `boards` reads every company board listed in `[discovery].boards` (Greenhouse, Lever, Ashby public APIs). Board leads must match a term in the title and a Brazil/LATAM/Americas location (or remote with no location).
+- Term families, extra signals and flags come from `[discovery]` in `profile.toml`; defaults live in `jobhunt/discover.py`.
+- Each lead gets a triage rank: responsibility signals found in the text (discovery, B2B, APIs, credit, payments, agents, leadership...) minus flags (junior level, degree hints, sales quota, engineering or analyst titles). It is a reading order, not a fit score; qualify with `fetch`, `screen` and the six-dimension score.
+- Duplicates are matched against the tracker by URL, external id and company + title, so a lead found by several terms is counted once.
+- `--save` writes all leads plus per-term stats (hits, new, already tracked, relevant) for comparing term families.
+
+More sources: `getro:<collection id>` (VC portfolio boards hosted on Getro, public search API; titles and locations only, then confirm on the employer's portal) and `aworkado[:<listing path>]` (schema.org JSON-LD on Aworkado listing and job pages; each lead points to the employer's own application link). The default source list is `[discovery].sources`.
+
+### Incremental and daily
+
+`--incremental` keeps `me/discover/state.json`: every lead seen, its first and last date, and the boards learned from leads that point to Greenhouse, Lever or Ashby in Brazil/LATAM. A lead seen before is not reported as new, Aworkado detail pages are fetched once, and leads already in the tracker are never listed for qualification again. Each run writes `me/discover/<date>.json` and `me/discover/latest.json`; `jobhunt panel` shows the untracked leads of the latest run under "Discovered, to qualify".
+
+`bin/jobhunt-daily` runs `discover --incremental`, `status` and `panel`, with a lock against overlapping runs, and logs to `me/discover/cron.log`. Schedule it with cron, for example `30 7 * * * /path/to/job-hunt-agent/bin/jobhunt-daily`. It is read-only towards employers: it never applies or sends anything.
+
+`fetch` also reads Gupy (`/jobs/<id>` and `/job/<base64>` links, status from the page data) and InHire (`<tenant>.inhire.app/vagas/<id>`, public API) postings.

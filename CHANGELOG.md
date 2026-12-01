@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Changed
+
+- Existing hunt/apply/daily/learn workflows now use bounded passes, selective context reuse, early form viability checks, verified PDF reuse, limited technical retries and batch consumption metrics. Optional delegation and duplicate internal reviews are reduced; standing authorization, tracker updates and safety gates are preserved.
+
 ## [0.1.0] - 2026-11-19
 
 ### Added

@@ -30,7 +30,7 @@ General: We Work Remotely, Remote OK, Remotive, Working Nomads, Himalayas, Wellf
 
 ## LinkedIn
 
-Searching and reading postings works without login through the public guest pages (`linkedin.com/jobs/view/<id>`). Applying needs the user. LinkedIn is most useful to find companies; then apply on their own ATS when possible, which is usually better anyway.
+LinkedIn actions remain manual. External search-engine discovery of indexed jobs, hiring posts and public professional references is permitted; do not open LinkedIn, automate authenticated/test accounts, use guest endpoints or collect private data. Use official ATS for availability and keep index confidence/date distinct. Prepare manual queue links, named contact evidence, tailored CV and concise draft; never send.
 
 ## Direct-to-company (outreach)
 
@@ -45,3 +45,26 @@ For freelance or contract work: funding announcements (startup news sites, inves
 | Posted in the last 2 weeks | Older than 30 days |
 | Named hiring manager or team | Agency reposts with no company name |
 | Stack listed concretely | "Any language" plus a long list of buzzwords |
+
+Progressively validate source operation and record careers URL, ATS, last check, source, discovery count, qualified count and blocked cases in the private radar. Expand to company sites, VC portfolios, accelerators, YC,Wellfound,HN,Remotive,WWR,Himalayas,RemoteOK,RemoteRocketship,Remote.com,IndieHackers,ProductHunt,Nomads,Indeed,Glassdoor and relevant public communities as permitted. No evasion or attempts around rate limits/authentication. See workflows/autonomy.md.
+
+
+## Structured discovery sources (validated 30/11/2026)
+
+| Source | Access | How to use |
+|---|---|---|
+| Gupy portal search | public JSON, `portal.gupy.io/api/job-search/jobs?jobName=<term>` | `jobhunt discover --source gupy`. Best incremental source for Brazilian roles in Portuguese. |
+| Company boards (Greenhouse, Lever, Ashby) | public APIs | `jobhunt discover --source boards` with tokens in `[discovery].boards`. |
+| InHire | public API `api.inhire.app/job-posts/public/pages/<id>` with `X-Tenant` | `jobhunt fetch`; no public cross-company search found. |
+| Aworkado (remote PM Brazil) | public HTML with schema.org JSON-LD | `jobhunt discover --source aworkado`; each lead points to the employer's portal. |
+| Getro-based VC boards (e.g. Valor Capital, collection 299) | public search API | `jobhunt discover --source getro:299`; leads with Greenhouse/Lever/Ashby links teach new company boards (`--learn-boards`). |
+| DameTrabajo, Prototipe AI, Astella portfolio | public HTML | lead source only; many cards are stale or link to LinkedIn. |
+| Vaguinhas | robots.txt blocks AI agents | do not use. |
+| KASZEK and Sequoia boards (Consider), a16z | session token or JS only | do not automate; browse manually if needed. |
+| Michael Page, StartupsBR, YC listings | public HTML, few or old PM roles | occasional manual check. |
+
+Term families that produced relevant, untracked leads in the first run: `inteligência artificial`, `automação e ia`, `agentes de ia`, `forward deployed`, `product lead`, `produtos digitais`, `gerente de tecnologia`. Terms with zero or noisy results (`inovação`, `venture builder`, `product engineer`, `applied ai`, `business transformation`, `technical program manager`) were left out of the default families; re-test them occasionally.
+
+### Growing the company list
+
+Fund portfolios rarely have a job API. Use them to find companies, then monitor each company's own board: `--learn-boards` (on by default with `--incremental`) adds a Greenhouse, Lever or Ashby board to `me/discover/state.json` whenever a Brazil/LATAM lead points to it. Boards that stop answering show up as errors in the run file; remove them from `[discovery].boards` or the state.

@@ -44,6 +44,17 @@ def test_update_appends_dated_notes_and_sets_applied_on(tmp_path):
         t.update(row["id"], stage="ghosted")
 
 
+@pytest.mark.parametrize("stage", ["interviewing", "offer"])
+def test_inbound_process_does_not_invent_application_date(tmp_path, stage):
+    tracker = Tracker(tmp_path / "t.csv")
+    inbound = tracker.add("Inbound", "PM", stage=stage, on="2026-01-02")
+    assert inbound["applied_on"] == ""
+    found = tracker.add("Found", "PM", stage="found", on="2026-01-01")
+    assert tracker.update(found["id"], stage=stage, on="2026-01-02")["applied_on"] == ""
+    sent = tracker.add("Sent", "PM", stage="applied", on="2026-01-01")
+    assert tracker.update(sent["id"], stage=stage, on="2026-01-02")["applied_on"] == "2026-01-01"
+
+
 def test_find_by_company_role_and_url(tmp_path):
     t = Tracker(tmp_path / "t.csv")
     t.add("Acme", "Platform Engineer", url="https://jobs.lever.co/acme/9")

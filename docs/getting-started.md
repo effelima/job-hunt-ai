@@ -17,8 +17,8 @@ About 20 minutes, most of it spent answering your agent's setup questions.
 ## 2. Install
 
 ```bash
-git clone https://github.com/lincolixavier/job-hunt-agent.git
-cd job-hunt-agent
+git clone https://github.com/effelima/job-hunt-ai.git
+cd job-hunt-ai
 make setup              # creates .venv and installs jobhunt + dev tools
 source .venv/bin/activate
 jobhunt --version

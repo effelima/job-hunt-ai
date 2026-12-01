@@ -1,0 +1,7 @@
+# Connect to the single visible persistent browser started with `make browser`.
+# See docs/browser-onboarding.md. No credentials; LinkedIn is manual only.
+[mcp_servers.playwright]
+url = "http://127.0.0.1:8931/mcp"
+default_tools_approval_mode = "prompt"
+startup_timeout_sec = 60
+tool_timeout_sec = 90

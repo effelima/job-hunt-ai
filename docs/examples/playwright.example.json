@@ -1,0 +1,50 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "isolated": false,
+    "userDataDir": "~/.cache/job-hunt-browser-profile",
+    "launchOptions": {
+      "channel": "chrome",
+      "headless": false
+    },
+    "contextOptions": {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    }
+  },
+  "saveSession": false,
+  "webmcp": false,
+  "sharedBrowserContext": true,
+  "outputDir": "artifacts",
+  "snapshot": {
+    "mode": "none"
+  },
+  "console": {
+    "level": "error"
+  },
+  "redactUrlParams": [
+    "access_token",
+    "refresh_token",
+    "id_token",
+    "code",
+    "token",
+    "oobCode",
+    "ticket",
+    "state"
+  ],
+  "network": {
+    "blockedOrigins": [
+      "https://linkedin.com",
+      "https://www.linkedin.com",
+      "https://br.linkedin.com",
+      "https://pt.linkedin.com"
+    ]
+  },
+  "timeouts": {
+    "action": 5000,
+    "navigation": 60000,
+    "idle": 0
+  }
+}

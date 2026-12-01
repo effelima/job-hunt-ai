@@ -10,6 +10,7 @@ from jobhunt.pdf import html_to_pdf, page_count
 from jobhunt.workspace import ConfigError, Workspace
 
 OVERRIDABLE = ("headline", "summary", "skills", "experience")
+OPTIONAL_TARGET_FIELDS = ("language",)
 
 
 @dataclass
@@ -39,7 +40,7 @@ def merge_target(cv: dict, target: dict, slug: str) -> dict:
     if base_name not in bases:
         raise ConfigError(f"targets/{slug}.toml: unknown base `{base_name}`. Available: {', '.join(bases)}.")
     merged = dict(bases[base_name])
-    merged.update({k: target[k] for k in OVERRIDABLE if k in target})
+    merged.update({k: target[k] for k in OVERRIDABLE + OPTIONAL_TARGET_FIELDS if k in target})
     missing = [k for k in OVERRIDABLE if k not in merged]
     if missing:
         raise ConfigError(f"base `{base_name}` + targets/{slug}.toml are missing: {', '.join(missing)}.")
@@ -50,14 +51,18 @@ def experience_index(cv: dict) -> dict[str, dict]:
     return {item["id"]: item for item in cv.get("experience", [])}
 
 
-def resolve_experience(cv: dict, picks: dict[str, list[str]], slug: str) -> list[tuple[dict, list[str]]]:
+def resolve_experience(
+    cv: dict, picks: dict[str, list[str]], slug: str, language: str | None = None
+) -> list[tuple[dict, list[str]]]:
     index = experience_index(cv)
     out = []
     for exp_id, bullet_keys in picks.items():
         if exp_id not in index:
             raise ConfigError(f"{slug}: unknown experience id `{exp_id}`. Available: {', '.join(index)}.")
         item = index[exp_id]
-        bullets = item.get("bullets", {})
+        bullets = (
+            item.get(f"bullets_{language}", item.get("bullets", {})) if language else item.get("bullets", {})
+        )
         unknown = [k for k in bullet_keys if k not in bullets]
         if unknown:
             raise ConfigError(
@@ -90,31 +95,39 @@ def load_css(ws: Workspace) -> str:
 
 def render_html(person: dict, cv: dict, data: dict, css: str, slug: str = "cv") -> str:
     extras = cv.get("extras", {})
+    language = data.get("language")
+    labels = (
+        {"summary": "Resumo", "skills": "Competências", "experience": "Experiência", "tail": "Idiomas"}
+        if language == "pt"
+        else {"summary": "Summary", "skills": "Skills", "experience": "Experience", "tail": "Languages"}
+    )
     parts = [
         f"<h1>{esc(person['name'])}</h1>",
         f"<div class='headline'>{esc(data['headline'])}</div>",
         f"<div class='contact'>{esc(contact_line(person))}</div>",
-        f"<h2>Summary</h2><p>{esc(data['summary'])}</p>",
-        "<h2>Skills</h2><div class='skills'>"
+        f"<h2>{labels['summary']}</h2><p>{esc(data['summary'])}</p>",
+        f"<h2>{labels['skills']}</h2><div class='skills'>"
         + "".join(f"<div><b>{esc(k)}:</b> {esc(v)}</div>" for k, v in data["skills"].items())
         + "</div>",
-        "<h2>Experience</h2>",
+        f"<h2>{labels['experience']}</h2>",
     ]
-    for item, bullets in resolve_experience(cv, data["experience"], slug):
+    for item, bullets in resolve_experience(cv, data["experience"], slug, language):
         items = "".join(f"<li>{esc(b)}</li>" for b in bullets)
         parts.append(
             "<div class='job'><div class='jobhead'>"
-            f"<span>{esc(item['role'])} · {esc(item['company'])}</span>"
-            f"<span class='dates'>{esc(item.get('dates', ''))}</span>"
+            f"<span>{esc(item.get(f'role_{language}', item['role']))} · {esc(item['company'])}</span>"
+            f"<span class='dates'>{esc(item.get(f'dates_{language}', item.get('dates', '')))}</span>"
             f"</div><ul>{items}</ul></div>"
         )
     if extras.get("earlier"):
         parts.append(f"<p class='small'>{esc(extras['earlier'])}</p>")
-    tail = [extras[k] for k in ("languages", "education") if extras.get(k)]
+    tail = [
+        extras.get(f"{key}_{language}", extras.get(key))
+        for key in ("languages", "education")
+        if extras.get(f"{key}_{language}", extras.get(key))
+    ]
     if tail:
-        parts.append(
-            "<h2>Languages & Education</h2>" + "".join(f"<p class='small'>{esc(t)}</p>" for t in tail)
-        )
+        parts.append(f"<h2>{labels['tail']}</h2>" + "".join(f"<p class='small'>{esc(t)}</p>" for t in tail))
     title = esc(f"{person['name']} CV")
     return (
         "<!doctype html><html><head><meta charset='utf-8'>"

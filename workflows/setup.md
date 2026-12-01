@@ -6,6 +6,8 @@
 
 ## Steps
 
+Consult existing `me/knowledge/README.md` before asking onboarding questions. If absent, create a private index of canonical facts, preferences, evidence and validation states. Record origin, context, disclosure and reuse scope for explicit user validations; never treat generated drafts as approvals. Corrected user facts take precedence over the original CV, while that original remains untouched.
+
 1. **Workspace.** If `me/` doesn't exist, run `jobhunt init`. Run `jobhunt doctor` and fix what you can (missing browser: tell the user what to install).
 
 2. **Read the CV.** Read every file in `me/base/`. If it's empty, ask the user to drop their CV (PDF or text) there, or to paste it. Don't continue without it.
@@ -32,3 +34,5 @@
 6. **First CV.** `jobhunt cv new first-review --base <main base>`, then `jobhunt cv build first-review`. Show the user the PDF path and ask for corrections. Iterate on `cv.toml` (facts) and the base (selection, order) until they say it's good. If they want a different look, `jobhunt cv css` and edit `me/cv.css`.
 
 7. **Close.** Delete `me/targets/example-*.toml` and `first-review` if the user doesn't want to keep them. Run `jobhunt doctor`. Summarize the rules you stored in three or four lines and suggest the next step (`/hunt`).
+
+Do not rerun completed onboarding during distribution operations. Read the latest standing policy in autonomy.md and preserve existing accounts, sessions, profile, CV and tracker.

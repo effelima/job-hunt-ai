@@ -4,9 +4,10 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
-from jobhunt import __version__, cv, fetch, lint, salary, screen, tracker
+from jobhunt import __version__, cv, discover, fetch, lint, panel, salary, screen, tracker
 from jobhunt.pdf import PdfError, find_chrome
 from jobhunt.workspace import ConfigError, Workspace, copy_default_css, init_workspace, resolve_home
 
@@ -322,6 +323,88 @@ def cmd_status(args) -> int:
     return EXIT_OK
 
 
+def cmd_discover(args) -> int:
+    ws = workspace(args)
+    try:
+        profile = ws.profile()
+    except ConfigError:
+        profile = {}
+    rows = tracker.Tracker(ws.tracker_path).load()
+    folder = ws.root / "discover"
+    state = discover.State.load(folder if args.incremental else None)
+    sources = args.source or (profile.get("discovery", {}).get("sources") or ["gupy", "boards"])
+    result = discover.discover(
+        profile,
+        rows,
+        sources,
+        args.family,
+        limit=args.limit,
+        pause=args.pause,
+        state=state,
+        learn_boards=args.learn_boards or args.incremental,
+    )
+    leads = result["leads"]
+    if not args.include_tracked:
+        leads = [x for x in leads if not x.duplicate_of]
+    if args.incremental and not args.include_seen:
+        leads = [x for x in leads if x.new]
+    leads = [x for x in leads if x.relevance >= args.min_relevance]
+    payload = {
+        "run": discover.date.today().isoformat(),
+        "sources": sources,
+        "leads": [x.to_dict() for x in leads],
+        "stats": result["stats"],
+        "errors": result["errors"],
+        "learned_boards": result["learned_boards"],
+    }
+    targets = [Path(args.save)] if args.save else []
+    if args.incremental:
+        state.save()
+        stamp = datetime.now().strftime("%Y-%m-%dT%H%M")
+        targets += [folder / "runs" / f"{stamp}.json", folder / "latest.json"]
+    for dest in targets:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    if targets:
+        print(ok(f"Saved {', '.join(str(t) for t in targets)} ({len(leads)} leads)"))
+    if result["learned_boards"]:
+        print(ok(f"Learned boards: {', '.join(result['learned_boards'])}"))
+    if args.json:
+        emit_json(payload)
+        return EXIT_OK
+    for x in leads[: args.top]:
+        tag = f" [tracked: {x.duplicate_of}]" if x.duplicate_of else ""
+        print(f"{x.relevance:>3}  {x.company} | {x.title} | {x.workplace or x.location} | {x.url}{tag}")
+    for err in result["errors"]:
+        print(warn(err))
+    return EXIT_OK
+
+
+def cmd_panel(args) -> int:
+    ws = workspace(args)
+    rows = tracker.Tracker(ws.tracker_path).load()
+    lang = args.lang
+    if not lang:
+        try:
+            lang = ws.profile().get("person", {}).get("reply_language", "en")
+        except ConfigError:
+            lang = "en"
+    path = ws.root / "panel.html"
+    prep_dir = ws.root / "prep"
+    prep = {f.stem: f"prep/{f.name}" for f in sorted(prep_dir.glob("*.html")) if prep_dir.is_dir()}
+    found = discover.State.load(ws.root / "discover").backlog(rows)
+    path.write_text(panel.render_panel(rows, lang=lang, prep=prep, discovered=found), encoding="utf-8")
+    (ws.root / "panel.md").write_text(
+        panel.render_markdown(rows, lang=lang, discovered=found), encoding="utf-8"
+    )
+    print(ok(f"Wrote {path} ({len(rows)} entries)"))
+    if args.open:
+        import webbrowser
+
+        webbrowser.open(path.resolve().as_uri())
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="jobhunt",
@@ -430,6 +513,38 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--stale-days", type=int, default=21)
     p.add_argument("--print", action="store_true", help="also print it")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("discover", help="search public sources by competency term families (read-only)")
+    p.add_argument(
+        "--source",
+        action="append",
+        help="gupy, boards, getro:<id>, aworkado[:<path>] or greenhouse:/lever:/ashby:<token>",
+    )
+    p.add_argument("--family", action="append", help="term family from [discovery].families (default: all)")
+    p.add_argument("--limit", type=int, default=30, help="results per Gupy term (default 30)")
+    p.add_argument("--pause", type=float, default=1.0, help="seconds between requests (default 1)")
+    p.add_argument("--min-relevance", type=int, default=0, help="hide leads below this triage rank")
+    p.add_argument("--include-tracked", action="store_true", help="also show leads already in the tracker")
+    p.add_argument(
+        "--incremental",
+        action="store_true",
+        help="remember what was seen (me/discover/state.json), report only new leads, save me/discover/<date>.json",
+    )
+    p.add_argument(
+        "--include-seen", action="store_true", help="with --incremental, also list leads seen before"
+    )
+    p.add_argument(
+        "--learn-boards", action="store_true", help="add Greenhouse/Lever/Ashby boards found in leads"
+    )
+    p.add_argument("--top", type=int, default=40, help="rows to print (default 40)")
+    p.add_argument("--save", help="write all leads and per-term stats as JSON")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_discover)
+
+    p = sub.add_parser("panel", help="write me/panel.html, a control panel of what needs you")
+    p.add_argument("--lang", help="label language (en, pt); default: person.reply_language")
+    p.add_argument("--open", action="store_true", help="open it in the default browser")
+    p.set_defaults(func=cmd_panel)
     return parser
 
 

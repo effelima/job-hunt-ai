@@ -1,0 +1,19 @@
+#!/bin/sh
+# Daily discovery for an active search: incremental, read-only, then refresh the dashboard.
+# Installed by cron (see docs/cli.md "Daily discovery"). Never applies, never messages.
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p me/discover
+LOCK=me/discover/.lock
+if [ -e "$LOCK" ] && [ "$(find "$LOCK" -mmin -120 2>/dev/null)" ]; then
+  echo "$(date -Is) skipped: previous run still holds the lock" >> me/discover/cron.log
+  exit 0
+fi
+touch "$LOCK"
+trap 'rm -f "$LOCK"' EXIT
+{
+  echo "== $(date -Is) discover"
+  bin/jobhunt discover --incremental --pause 1 --top 15 || echo "discover failed: $?"
+  bin/jobhunt status >/dev/null || true
+  bin/jobhunt panel >/dev/null || true
+} >> me/discover/cron.log 2>&1

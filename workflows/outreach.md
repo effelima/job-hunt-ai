@@ -8,6 +8,8 @@
 
 ## Steps
 
+First consult `me/profile.toml`, `me/knowledge/README.md` and relevant records, answers and lessons. Keep job-seeking and sales prospecting distinct. For job networking, identify a concrete public hiring contact through official sources or user-supplied material and state that the user seeks a role. LinkedIn actions are manual; external indexed discovery is allowed under autonomy.md, with no direct LinkedIn access, collection or social automation. Prepare drafts/known links and log only user-confirmed actions there. Do not transfer company-specific motivations or confidential evidence. Run `workflows/learn.md` after handoff/send; new interpretations remain pending.
+
 1. **Find prospects.** Good signals: a funding announcement in the last 1-3 months, a public post asking for help ("looking for a contractor", "who's hiring" threads), a product that obviously needs what the user offers. For each, note the signal with its link.
 
 2. **Find a public contact.** Use the company's own site (contact page, footer, imprint/legal page, careers page) or a public post by a founder. Prefer generic addresses (hello@, contact@) or the one a founder published for this purpose. Do not guess addresses, scrape personal data, or use contacts from leaked or paid lists. No public contact: list it as "LinkedIn only" or "form only" for the user.
@@ -34,3 +36,5 @@
 - No attachments in cold email unless the user asks.
 - Respect opt-outs immediately: mark the entry `withdrawn` with the reason.
 - Follow the anti-spam laws that apply to the user and the recipient (e.g. CAN-SPAM, GDPR, LGPD). When in doubt, write fewer, better messages.
+
+Standing ATS authorization never authorizes messages. During unattended operation, prepare and lint messages only, add them to the manual queue, do not ask/wait or send. Use concrete contacts and clearly distinguish hiring-post author, confirmed manager, recruiter and potentially related professional. Unless business development is explicitly requested, the purpose is employment, not selling founder services. Notes use the profile limit (currently up to300characters); lower real platform limits prevail.

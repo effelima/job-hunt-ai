@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import html
 import json
 import re
@@ -11,7 +12,7 @@ from urllib.parse import urlparse
 
 from jobhunt import __version__
 
-USER_AGENT = f"jobhunt/{__version__} (+https://github.com/lincolixavier/job-hunt-agent)"
+USER_AGENT = f"jobhunt/{__version__} (+https://github.com/effelima/job-hunt-ai)"
 BLOCK_TAGS = {
     "p",
     "div",
@@ -46,6 +47,7 @@ class Posting:
     workplace: str = ""
     employment: str = ""
     compensation: str = ""
+    status: str = ""
     description: str = ""
 
     def to_dict(self) -> dict:
@@ -58,6 +60,7 @@ class Posting:
             ("Workplace", self.workplace),
             ("Employment", self.employment),
             ("Compensation", self.compensation),
+            ("Status", self.status),
             ("Source", f"{self.source} · {self.url}"),
         ]
         lines = [f"# {self.title or 'Untitled posting'}", ""]
@@ -116,6 +119,10 @@ def identify(url: str) -> tuple[str, str, str]:
         return "ashby", parts[0], parts[1]
     if host in {"jobs.lever.co", "jobs.eu.lever.co"} and len(parts) >= 2:
         return "lever", parts[0], parts[1]
+    if host.endswith(".gupy.io") and len(parts) >= 2 and parts[0] in ("jobs", "job"):
+        return "gupy", host.split(".")[0], gupy_job_id(parts[0], parts[1])
+    if host.endswith(".inhire.app") and len(parts) >= 2 and parts[0] == "vagas":
+        return "inhire", host.split(".")[0], parts[1]
     if host.endswith("greenhouse.io") and "jobs" in parts:
         idx = parts.index("jobs")
         if idx >= 1 and idx + 1 < len(parts):
@@ -123,8 +130,8 @@ def identify(url: str) -> tuple[str, str, str]:
     return "web", host, parsed.path
 
 
-def _get(url: str, timeout: int = 20) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+def _get(url: str, timeout: int = 20, headers: dict | None = None) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*", **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.read()
@@ -134,9 +141,28 @@ def _get(url: str, timeout: int = 20) -> bytes:
         raise FetchError(f"Could not reach {url}: {exc.reason}") from None
 
 
-def _json(url: str) -> dict | list:
+def _json(url: str, headers: dict | None = None) -> dict | list:
     try:
-        return json.loads(_get(url))
+        return json.loads(_get(url, headers=headers) if headers else _get(url))
+    except json.JSONDecodeError:
+        raise FetchError(f"Expected JSON from {url}") from None
+
+
+def post_json(url: str, payload: dict, timeout: int = 20) -> dict | list:
+    """POST a JSON body to a public search API and parse the JSON answer."""
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode(),
+        method="POST",
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        raise FetchError(f"HTTP {exc.code} for {url}") from None
+    except urllib.error.URLError as exc:
+        raise FetchError(f"Could not reach {url}: {exc.reason}") from None
     except json.JSONDecodeError:
         raise FetchError(f"Expected JSON from {url}") from None
 
@@ -166,6 +192,9 @@ def from_lever(url: str, org: str, job_id: str) -> Posting:
     job = _json(f"https://api.lever.co/v0/postings/{org}/{job_id}?mode=json")
     cats = job.get("categories", {})
     sections = [job.get("descriptionPlain", "")]
+    body = job.get("descriptionBodyPlain") or html_to_text(html.unescape(job.get("descriptionBody") or ""))
+    if body and body.strip() not in sections[0]:
+        sections.append(body)  # some boards (e.g. CI&T) keep requirements only here
     for block in job.get("lists", []):
         sections.append(f"{block.get('text', '')}\n{html_to_text(block.get('content', ''))}")
     sections.append(job.get("additionalPlain", ""))
@@ -198,6 +227,71 @@ def from_greenhouse(url: str, org: str, job_id: str) -> Posting:
     )
 
 
+def gupy_job_id(kind: str, token: str) -> str:
+    """Gupy links come as /jobs/<id> or /job/<base64 of {"jobId": id, ...}>."""
+    if kind == "jobs":
+        return token
+    try:
+        raw = base64.b64decode(urllib.request.unquote(token) + "===").decode("utf-8", errors="ignore")
+        return str(json.loads(raw).get("jobId", token))
+    except (ValueError, json.JSONDecodeError):
+        return token
+
+
+def _gupy_job(data) -> dict:
+    """Find the job object inside a Gupy page's __NEXT_DATA__ payload."""
+    stack = [data]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            if "description" in node and "name" in node and ("status" in node or "workplaceType" in node):
+                return node
+            stack.extend(node.values())
+        elif isinstance(node, list):
+            stack.extend(node)
+    return {}
+
+
+def from_gupy(url: str, org: str, job_id: str) -> Posting:
+    raw = _get(f"https://{org}.gupy.io/jobs/{job_id}").decode("utf-8", errors="ignore")
+    match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', raw, re.S)
+    if not match:
+        raise FetchError(f"No job data in the Gupy page for {url}")
+    job = _gupy_job(json.loads(match.group(1)))
+    if not job:
+        raise FetchError(f"No job data in the Gupy page for {url}")
+    sections = [
+        job.get(k) or "" for k in ("description", "responsibilities", "prerequisites", "relevantExperiences")
+    ]
+    city = ", ".join(x for x in (job.get("addressCity"), job.get("addressState")) if x)
+    return Posting(
+        url=url,
+        source="gupy",
+        company=org,
+        title=(job.get("name") or "").strip(),
+        location=city,
+        workplace=job.get("workplaceType") or "",
+        employment=job.get("jobType") or "",
+        status=job.get("status") or "",
+        description="\n\n".join(html_to_text(s) for s in sections if s.strip()),
+    )
+
+
+def from_inhire(url: str, tenant: str, job_id: str) -> Posting:
+    job = _json(f"https://api.inhire.app/job-posts/public/pages/{job_id}", headers={"X-Tenant": tenant})
+    return Posting(
+        url=url,
+        source="inhire",
+        company=tenant,
+        title=(job.get("displayName") or "").strip(),
+        location=job.get("location") or "",
+        workplace=job.get("workplaceType") or "",
+        employment=", ".join(job.get("contractType") or []),
+        status=job.get("status") or "",
+        description=html_to_text(job.get("description") or ""),
+    )
+
+
 def from_web(url: str) -> Posting:
     raw = _get(url).decode("utf-8", errors="ignore")
     parser = _TextExtractor()
@@ -216,4 +310,8 @@ def fetch(url: str) -> Posting:
         return from_lever(url, org, job_id)
     if source == "greenhouse":
         return from_greenhouse(url, org, job_id)
+    if source == "gupy":
+        return from_gupy(url, org, job_id)
+    if source == "inhire":
+        return from_inhire(url, org, job_id)
     return from_web(url)

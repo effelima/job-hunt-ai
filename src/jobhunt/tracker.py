@@ -142,7 +142,7 @@ class Tracker:
             "url": url,
             "portal": portal,
             "stage": stage,
-            "applied_on": when if stage in {"applied", "interviewing", "offer"} else "",
+            "applied_on": when if stage == "applied" else "",
             "salary_ask": salary_ask,
             "cv": cv,
             "notes": f"{when}: {note}" if note else "",
@@ -167,7 +167,7 @@ class Tracker:
                 continue
             if stage:
                 check_stage(stage)
-                if stage in {"applied", "interviewing", "offer"} and not row["applied_on"]:
+                if stage == "applied" and not row["applied_on"]:
                     row["applied_on"] = when
                 row["stage"] = stage
             for key, value in fields.items():
